@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+# Main Taskfile for the CI tool image: the image that holds every tool the CI jobs need. It uses
+# the container tasks of taskfile/src/Taskfile.container.yml under the `ci:` namespace. Run it with
+# `task -t container/Taskfile.yml <task>`.
+
+includes:
+  ci:
+    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    # Global defaults of the container tasks; a task call can still override them.
+    vars:
+      IMAGE: '{{default "ci-tools" .IMAGE}}'
+      TAG: '{{default "latest" .TAG}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+
+set: [errexit, nounset, pipefail]
+
+# Same env files and precedence as a main Taskfile that includes Taskfile.container.yml.
+dotenv:
+  - '{{default .USERPROFILE .HOME}}/Taskfile.env'
+  - '.local.env'
+  - '.env'
+
