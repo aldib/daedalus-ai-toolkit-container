@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+
+# Base image: the root of all other container images, built on the latest Alpine release.
+# It adds only what every image needs: CA certificates, timezone data, tini as init process
+# and a non-root user.
+#
+# Build it with `docker build -f container/src/Dockerfile.base -t base container/src`.
+
+# Repository the base images are pulled from; point it at a mirror or a private registry.
+ARG BASE_REGISTRY=docker.io
+ARG ALPINE_VERSION=3.25
+
+FROM ${BASE_REGISTRY}/library/alpine:${ALPINE_VERSION}
+
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+LABEL org.opencontainers.image.title="base" \
+      org.opencontainers.image.description="Base image: latest Alpine with CA certificates, tzdata, tini and a non-root user" \
+      org.opencontainers.image.source="https://github.com/aldib/devops_toolset" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$REVISION \
+      org.opencontainers.image.created=$CREATED
+
+# Bootstrap APK TLS trust from the supplied certificates, then register them in Alpine's CA store.
+RUN --mount=type=bind,from=trusted_certificates,target=/trusted_certificates,ro <<EOF
+  set -eu
+  {
+    if [ -r /etc/ssl/cert.pem ]; then cat /etc/ssl/cert.pem; fi
+    find /trusted_certificates -type f \( -name '*.pem' -o -name '*.crt' \) -exec cat {} +
+  } > /tmp/ca-bundle.pem
+  SSL_CERT_FILE=/tmp/ca-bundle.pem apk add --no-cache ca-certificates
+  rm -f /tmp/ca-bundle.pem
+
+  mkdir -p /usr/local/share/ca-certificates
+  for certificate in /trusted_certificates/*.pem /trusted_certificates/*.crt; do
+    [ -f "$certificate" ] || continue
+    filename=$(basename "$certificate")
+    cp "$certificate" "/usr/local/share/ca-certificates/${filename%.*}.crt"
+  done
+  update-ca-certificates
+EOF
+
+RUN apk add --no-cache tini tzdata && \
+    adduser -D -u 10001 app
+
+USER 10001:10001
+WORKDIR /home/app
+ENTRYPOINT ["/sbin/tini", "--"]
