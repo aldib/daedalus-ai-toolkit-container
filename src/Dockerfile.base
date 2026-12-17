@@ -33,15 +33,18 @@ RUN --mount=type=bind,from=trusted_certificates,target=/trusted_certificates,ro 
   rm -f /tmp/ca-bundle.pem
 
   mkdir -p /usr/local/share/ca-certificates
-  for certificate in /trusted_certificates/*.pem /trusted_certificates/*.crt; do
-    [ -f "$certificate" ] || continue
-    filename=$(basename "$certificate")
-    cp "$certificate" "/usr/local/share/ca-certificates/${filename%.*}.crt"
+  # Subfolders are searched too; the relative path is flattened into the file name to avoid collisions.
+  find /trusted_certificates -type f \( -name '*.pem' -o -name '*.crt' \) | while IFS= read -r certificate; do
+    relative=${certificate#/trusted_certificates/}
+    flat=$(printf %s "${relative%.*}" | tr '/' '_')
+    cp "$certificate" "/usr/local/share/ca-certificates/${flat}.crt"
   done
   update-ca-certificates
 EOF
 
-RUN apk add --no-cache tini tzdata && \
+RUN apk update --no-cache && \
+    apk upgrade --no-cache && \
+    apk add --no-cache tini tzdata && \
     adduser -D -u 10001 app
 
 USER 10001:10001
