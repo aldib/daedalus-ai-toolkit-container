@@ -29,7 +29,9 @@ RUN --mount=type=bind,from=trusted_certificates,target=/trusted_certificates,ro 
     if [ -r /etc/ssl/cert.pem ]; then cat /etc/ssl/cert.pem; fi
     find /trusted_certificates -type f \( -name '*.pem' -o -name '*.crt' \) -exec cat {} +
   } > /tmp/ca-bundle.pem
-  SSL_CERT_FILE=/tmp/ca-bundle.pem apk add --no-cache ca-certificates
+  export SSL_CERT_FILE=/tmp/ca-bundle.pem
+  apk add --no-cache ca-certificates
+  unset SSL_CERT_FILE
   rm -f /tmp/ca-bundle.pem
 
   mkdir -p /usr/local/share/ca-certificates
@@ -37,8 +39,9 @@ RUN --mount=type=bind,from=trusted_certificates,target=/trusted_certificates,ro 
   find /trusted_certificates -type f \( -name '*.pem' -o -name '*.crt' \) | while IFS= read -r certificate; do
     relative=${certificate#/trusted_certificates/}
     flat=$(printf %s "${relative%.*}" | tr '/' '_')
-    cp "$certificate" "/usr/local/share/ca-certificates/${flat}.crt"
+    cp -vf "$certificate" "/usr/local/share/ca-certificates/${flat}.crt"
   done
+  
   update-ca-certificates
 EOF
 

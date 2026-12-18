@@ -28,6 +28,7 @@ includes:
       TAG: '{{default "latest" .TAG}}'
       DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
       CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      BUILD_EXTRA_ARGS: '--network=host'
 
 set: [errexit, nounset, pipefail]
 
