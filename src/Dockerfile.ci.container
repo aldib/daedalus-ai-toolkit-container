@@ -1,0 +1,95 @@
+# syntax=docker/dockerfile:1
+
+# CI tool image: every tool the CI jobs need to lint, build, scan and sign container images.
+# Tool image (Container Rule 19): it is built on the base image (Dockerfile.base), which provides
+# Alpine, CA certificates, tini and the non-root user.
+#
+# Build the base image first, then this one with `task -t container/Taskfile.yml ci:build`, and use it with
+#   docker run --rm -v "$PWD":/workspace <namespace>/ci <tool> <args>
+
+# The base image, named after the namespace it was built under (see Dockerfile.base).
+ARG NAMESPACE=localhost
+ARG BASE_IMAGE=${NAMESPACE}/base:latest
+
+# Prefer Alpine packages where available. Tools not packaged by Alpine use checksummed GitHub
+# release binaries. These version args pin those binary releases; override them with --build-arg.
+ARG CHISEL_VERSION=v1.5.1
+ARG TRIVY_VERSION=v0.77.0
+ARG GITLEAKS_VERSION=v8.30.1
+ARG HADOLINT_VERSION=v2.17.0
+
+# Alpine packages are used for go-task, crane, docker CLI, buildx and cosign.
+FROM ${BASE_IMAGE} AS github-tools
+USER root
+
+ARG CHISEL_VERSION
+ARG TRIVY_VERSION
+ARG GITLEAKS_VERSION
+ARG HADOLINT_VERSION
+ARG TARGETARCH
+ARG NPM_REGISTRY_URI
+ARG PYTHON_REGISTRY_URI
+ARG DOTNET_REGISTRY_URI
+ARG TERRAFORM_REGISTRY_URI
+ARG GOLANG_REGISTRY_URI
+ARG CONTAINER_REGISTRY_URI
+RUN --mount=type=bind,source=scripts/build,target=/tmp/build-scripts,ro <<EOF
+set -eu
+. /tmp/build-scripts/utils_sh_shell.sh
+apk add --no-cache coreutils curl
+case "$TARGETARCH" in
+  amd64) chisel_arch=amd64; trivy_arch=64bit; gitleaks_arch=x64; hadolint_arch=x86_64 ;;
+  arm64) chisel_arch=arm64; trivy_arch=ARM64; gitleaks_arch=arm64; hadolint_arch=arm64 ;;
+  *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;;
+esac
+mkdir -p /out /tmp/release
+cd /tmp/release
+
+chisel_asset="chisel_${CHISEL_VERSION}_linux_${chisel_arch}.tar.gz"
+chisel_url="https://github.com/canonical/chisel/releases/download/${CHISEL_VERSION}"
+install_release_tool Chisel "$CHISEL_VERSION" "$chisel_url" "$chisel_asset" "$chisel_asset.sha384" sha384 chisel chisel
+
+trivy_version="${TRIVY_VERSION#v}"
+trivy_asset="trivy_${trivy_version}_Linux-${trivy_arch}.tar.gz"
+trivy_url="https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}"
+install_release_tool Trivy "$TRIVY_VERSION" "$trivy_url" "$trivy_asset" "trivy_${trivy_version}_checksums.txt" sha256 trivy trivy
+
+gitleaks_version="${GITLEAKS_VERSION#v}"
+gitleaks_asset="gitleaks_${gitleaks_version}_linux_${gitleaks_arch}.tar.gz"
+gitleaks_url="https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}"
+install_release_tool Gitleaks "$GITLEAKS_VERSION" "$gitleaks_url" "$gitleaks_asset" "gitleaks_${gitleaks_version}_checksums.txt" sha256 gitleaks gitleaks
+
+hadolint_asset="hadolint-linux-${hadolint_arch}"
+hadolint_url="https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VERSION}"
+install_release_tool Hadolint "$HADOLINT_VERSION" "$hadolint_url" "$hadolint_asset" checksums.sha256 sha256 "" hadolint
+rm -rf /tmp/release
+EOF
+
+FROM ${BASE_IMAGE} AS full
+USER root
+
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+LABEL org.opencontainers.image.title="ci-tools" \
+      org.opencontainers.image.description="Tool image: CI tools to lint, build, scan and sign container images" \
+      org.opencontainers.image.source="https://github.com/aldib/devops_toolset" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$REVISION \
+      org.opencontainers.image.created=$CREATED
+
+# Use Alpine packages for tools available in its repositories.
+RUN apk add --no-cache bash crane cosign docker-cli docker-cli-buildx git go-task
+
+COPY --from=github-tools /out/chisel /out/trivy /out/gitleaks /out/hadolint /usr/local/bin/
+
+# The mounted workspace is owned by the caller, so git must trust it.
+RUN <<EOF
+set -eu
+mkdir /workspace
+chown 10001:10001 /workspace
+git config --system --add safe.directory /workspace
+EOF
+
+USER 10001:10001
+WORKDIR /workspace

@@ -45,10 +45,13 @@ RUN --mount=type=bind,from=trusted_certificates,target=/trusted_certificates,ro 
   update-ca-certificates
 EOF
 
-RUN apk update --no-cache && \
-    apk upgrade --no-cache && \
-    apk add --no-cache tini tzdata && \
-    adduser -D -u 10001 app
+RUN <<EOF
+set -eu
+apk update --no-cache
+apk upgrade --no-cache
+apk add --no-cache tini tzdata
+adduser -D -u 10001 app
+EOF
 
 USER 10001:10001
 WORKDIR /home/app
