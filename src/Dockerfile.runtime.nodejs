@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+
+# Shared base for Node.js service runtime images, built on the runtime base image.
+# Node.js comes from the Alpine package, pinned to its major and minor version (Container Rule 6).
+ARG NAMESPACE=localhost
+ARG BASE_IMAGE=${NAMESPACE}/runtime/base:latest
+ARG NODEJS_VERSION=26.15
+
+FROM ${BASE_IMAGE} AS runtime-nodejs
+USER root
+
+ARG NODEJS_VERSION
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+LABEL org.opencontainers.image.title="runtime-nodejs" \
+      org.opencontainers.image.description="Service image: shared base for Node.js runtime images" \
+      org.opencontainers.image.source="https://github.com/aldib/devops_toolset" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$REVISION \
+      org.opencontainers.image.created=$CREATED
+
+ENV NODE_ENV=production
+
+RUN <<EOF
+set -eu
+apk add --no-cache "nodejs~${NODEJS_VERSION}"
+node --version
+EOF
+
+USER 10001:10001
