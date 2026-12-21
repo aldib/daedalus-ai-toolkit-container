@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+
+# Base of the CI images (Dockerfile.ci.container and Dockerfile.ci.docs). It is built on the base image
+# (Dockerfile.base) and adds what every CI tool image shares: a /workspace folder owned by the non-root
+# user, which is the working directory for mounted projects, plus bash and git.
+ARG NAMESPACE=localhost
+ARG BASE_IMAGE=${NAMESPACE}/base:latest
+
+FROM ${BASE_IMAGE} AS full
+USER root
+
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+LABEL org.opencontainers.image.title="ci-base" \
+      org.opencontainers.image.description="Base of the CI tool images: workspace folder, bash and git" \
+      org.opencontainers.image.source="https://github.com/aldib/devops_toolset" \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$REVISION \
+      org.opencontainers.image.created=$CREATED
+
+RUN <<EOF
+set -eu
+apk add --no-cache bash git
+mkdir /workspace
+chown 10001:10001 /workspace
+# The mounted workspace is owned by the caller, so git must trust it.
+git config --system --add safe.directory /workspace
+EOF
+
+USER 10001:10001
+WORKDIR /workspace
+CMD ["/bin/sh"]

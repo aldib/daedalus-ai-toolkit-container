@@ -2,7 +2,7 @@
 
 # Documentation tool image for rendering Mermaid and CALM diagrams.
 ARG NAMESPACE=localhost
-ARG BASE_IMAGE=${NAMESPACE}/base:latest
+ARG BASE_IMAGE=${NAMESPACE}/ci/base:latest
 ARG MERMAID_CLI_VERSION=12.2.0
 ARG CALM_CLI_VERSION=1.76.1
 ARG NPM_REGISTRY_URI=https://registry.npmjs.org/
@@ -42,14 +42,13 @@ npm install --global --no-audit --no-fund --registry="$NPM_REGISTRY_URI" \
   "@mermaid-js/mermaid-cli@${MERMAID_CLI_VERSION}" \
   "@finos/calm-cli@${CALM_CLI_VERSION}"
 npm cache clean --force
-mkdir -p /usr/local/share/mermaid /workspace
+mkdir -p /usr/local/share/mermaid
 cat > /usr/local/share/mermaid/puppeteer-config.json <<'CONFIG'
 {
   "executablePath": "/usr/bin/chromium-browser",
   "args": ["--no-sandbox"]
 }
 CONFIG
-chown 10001:10001 /workspace
 calm --version
 mmdc --version
 EOF

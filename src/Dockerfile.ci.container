@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
 
 # CI tool image: every tool the CI jobs need to lint, build, scan and sign container images.
-# Tool image (Container Rule 19): it is built on the base image (Dockerfile.base), which provides
-# Alpine, CA certificates, tini and the non-root user.
+# Tool image (Container Rule 19): it is built on the CI base image (Dockerfile.ci.base), which provides
+# the base image (Alpine, CA certificates, tini, non-root user), bash, git and the /workspace folder.
 #
 # Build the base image first, then this one with `task -t container/Taskfile.yml ci:build`, and use it with
 #   docker run --rm -v "$PWD":/workspace <namespace>/ci <tool> <args>
 
 # The base image, named after the namespace it was built under (see Dockerfile.base).
 ARG NAMESPACE=localhost
-ARG BASE_IMAGE=${NAMESPACE}/base:latest
+ARG BASE_IMAGE=${NAMESPACE}/ci/base:latest
 
 # Prefer Alpine packages where available. Tools not packaged by Alpine use checksummed GitHub
 # release binaries. These version args pin those binary releases; override them with --build-arg.
@@ -73,7 +73,7 @@ LABEL org.opencontainers.image.title="ci-tools" \
       org.opencontainers.image.created=$CREATED
 
 # Use Alpine packages for tools available in its repositories.
-RUN apk add --no-cache bash crane cosign docker-cli docker-cli-buildx git go-task
+RUN apk add --no-cache crane cosign docker-cli docker-cli-buildx go-task
 
 COPY --from=github-tools /out/chisel /out/trivy /out/gitleaks /out/hadolint /usr/local/bin/
 
@@ -81,12 +81,23 @@ COPY --from=github-tools /out/chisel /out/trivy /out/gitleaks /out/hadolint /usr
 COPY config/build/trivy/ /etc/trivy/
 ENV TRIVY_CONFIG=/etc/trivy/trivy.yaml
 
-# The mounted workspace is owned by the caller, so git must trust it.
+# Vulnerability and Java databases baked in at build time, so scans need no download. The cache is
+# world-readable because the container runs as a non-root user. Rebuild the image to refresh them; to
+# download newer ones at run time, set TRIVY_SKIP_DB_UPDATE=false and TRIVY_SKIP_JAVA_DB_UPDATE=false.
+# TRIVY_DB_REPOSITORY and TRIVY_JAVA_DB_REPOSITORY select the registries (such as a private mirror);
+# they default to Trivy's public mirror. They are used at build time only.
+ARG TRIVY_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-db:2
+ARG TRIVY_JAVA_DB_REPOSITORY=mirror.gcr.io/aquasec/trivy-java-db:1
+ENV TRIVY_CACHE_DIR=/opt/trivy-cache \
+    TRIVY_SKIP_DB_UPDATE=true \
+    TRIVY_SKIP_JAVA_DB_UPDATE=true
 RUN <<EOF
 set -eu
-mkdir /workspace
-chown 10001:10001 /workspace
-git config --system --add safe.directory /workspace
+export TRIVY_SKIP_DB_UPDATE=false TRIVY_SKIP_JAVA_DB_UPDATE=false
+export TRIVY_DB_REPOSITORY TRIVY_JAVA_DB_REPOSITORY
+trivy image --download-db-only --no-progress
+# trivy image --download-java-db-only --no-progress
+chmod -R a+rX /opt/trivy-cache
 EOF
 
 USER 10001:10001

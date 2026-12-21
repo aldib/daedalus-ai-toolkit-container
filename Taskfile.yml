@@ -14,18 +14,34 @@ includes:
     internal: true
     vars: 
       IMAGE: '{{ (printf "%s/base" .NAMESPACE) }}'
+      # These images are built before the CI container image exists, so their tools run on the host.
+      USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
       TAG: '{{default "latest" .TAG}}'
       DOCKERFILE: '{{default (printf "%s/src/Dockerfile.base" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
       CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
       BUILD_VOLUMES:
         map:
           trusted_certificates: '{{default (printf "%s/src/trusted_certificates" (dir .ROOT_TASKFILE)) .TRUSTED_CERTIFICATES_DIR}}'
+  ci:base:
+    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    # Global defaults of the container tasks; a task call can still override them.
+    internal: true
+    vars:
+      IMAGE: '{{ (printf "%s/ci/base" .NAMESPACE) }}'
+      # These images are built before the CI container image exists, so their tools run on the host.
+      USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
+      TAG: '{{default "latest" .TAG}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.base" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+
   ci:container:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true
     vars:
       IMAGE: '{{ (printf "%s/ci/container" .NAMESPACE) }}'
+      # These images are built before the CI container image exists, so their tools run on the host.
+      USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
       TAG: '{{default "latest" .TAG}}'
       DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.container" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
       CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
@@ -75,9 +91,17 @@ tasks:
       - task: base:build
       - task: base:scan
 
+  image:ci:base:
+    desc: Validate, build and scan the CI base image.
+    deps: [image:base]
+    cmds:
+      - task: ci:base:validate
+      - task: ci:base:build
+      - task: ci:base:scan
+
   image:ci:container:
     desc: Validate, build and scan the CI tool image.
-    deps: [image:base]
+    deps: [image:ci:base]
     cmds:
       - task: ci:container:validate
       - task: ci:container:build
@@ -85,7 +109,7 @@ tasks:
 
   image:ci:docs:
     desc: Validate, build and scan the documentation tool image.
-    deps: [image:base]
+    deps: [image:ci:container]
     cmds:
       - task: ci:docs:validate
       - task: ci:docs:build
@@ -93,7 +117,7 @@ tasks:
 
   image:runtime:base:
     desc: Validate, build and scan the runtime base image.
-    deps: [image:base]
+    deps: [image:ci:container]
     cmds:
       - task: runtime:base:validate
       - task: runtime:base:build
@@ -114,6 +138,7 @@ tasks:
       - task: runtime:base:clean
       - task: ci:docs:clean
       - task: ci:container:clean
+      - task: ci:base:clean
       - task: base:fs:cleanup-dirs
 
   image:all:
