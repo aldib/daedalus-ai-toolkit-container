@@ -97,7 +97,7 @@ export TRIVY_SKIP_DB_UPDATE=false TRIVY_SKIP_JAVA_DB_UPDATE=false
 export TRIVY_DB_REPOSITORY TRIVY_JAVA_DB_REPOSITORY
 trivy image --download-db-only --no-progress
 # trivy image --download-java-db-only --no-progress
-chmod -R a+rX /opt/trivy-cache
+chmod -R a+rwX /opt/trivy-cache
 EOF
 
 USER 10001:10001
