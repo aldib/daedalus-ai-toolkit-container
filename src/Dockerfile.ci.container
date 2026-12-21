@@ -27,12 +27,6 @@ ARG TRIVY_VERSION
 ARG GITLEAKS_VERSION
 ARG HADOLINT_VERSION
 ARG TARGETARCH
-ARG NPM_REGISTRY_URI
-ARG PYTHON_REGISTRY_URI
-ARG DOTNET_REGISTRY_URI
-ARG TERRAFORM_REGISTRY_URI
-ARG GOLANG_REGISTRY_URI
-ARG CONTAINER_REGISTRY_URI
 RUN --mount=type=bind,source=scripts/build,target=/tmp/build-scripts,ro <<EOF
 set -eu
 . /tmp/build-scripts/utils_sh_shell.sh
@@ -82,6 +76,10 @@ LABEL org.opencontainers.image.title="ci-tools" \
 RUN apk add --no-cache bash crane cosign docker-cli docker-cli-buildx git go-task
 
 COPY --from=github-tools /out/chisel /out/trivy /out/gitleaks /out/hadolint /usr/local/bin/
+
+# Default Trivy configuration: vulnerability and secret scanning. Trivy reads it through TRIVY_CONFIG.
+COPY config/build/trivy/ /etc/trivy/
+ENV TRIVY_CONFIG=/etc/trivy/trivy.yaml
 
 # The mounted workspace is owned by the caller, so git must trust it.
 RUN <<EOF

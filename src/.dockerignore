@@ -2,3 +2,6 @@
 !scripts/
 !scripts/build/
 !scripts/build/**
+!config/
+!config/build/
+!config/build/**

@@ -29,10 +29,14 @@ includes:
       TAG: '{{default "latest" .TAG}}'
       DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.container" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
       CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      BUILD_DEPENDENCIES:
+        - '{{printf "%s/src/config/build/trivy/*.yaml" (dir .ROOT_TASKFILE)}}'
+        - '{{printf "%s/src/scripts/build/utils_sh_shell.sh" (dir .ROOT_TASKFILE)}}'
 
   ci:docs:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
+    internal: true
     vars:
       IMAGE: '{{ (printf "%s/ci/docs" .NAMESPACE) }}'
       TAG: '{{default "latest" .TAG}}'
@@ -72,7 +76,6 @@ tasks:
       - task: base:scan
 
   image:ci:container:
-    internal: true
     desc: Validate, build and scan the CI tool image.
     deps: [image:base]
     cmds:
@@ -104,12 +107,27 @@ tasks:
       - task: runtime:nodejs:build
       - task: runtime:nodejs:scan
 
+  image:cleanup:
+    desc: Delete the containers, volumes, images and output files of every image, then the output folders.
+    cmds:
+      - task: runtime:nodejs:clean
+      - task: runtime:base:clean
+      - task: ci:docs:clean
+      - task: ci:container:clean
+      - task: base:fs:cleanup-dirs
+
   image:all:
     desc: Validate, build and scan every image, dependencies first.
     deps: [image:ci:container, image:ci:docs, image:runtime:nodejs]
 
 vars:
   NAMESPACE: '{{default "localhost" .NAMESPACE}}'
+
+# Local Trivy configuration, resolved against the project root. A value set in the environment or an env file wins.
+env:
+  TRIVY_CONFIG: '{{default (printf "%s/src/config/build/trivy/trivy.yaml" .ROOT_DIR) (env "TRIVY_CONFIG")}}'
+  TRIVY_IGNOREFILE: '{{default (printf "%s/src/config/build/trivy/trivy-ignore.yaml" .ROOT_DIR) (env "TRIVY_IGNOREFILE")}}'
+  TRIVY_SECRET_CONFIG: '{{default (printf "%s/src/config/build/trivy/trivy-secret.yaml" .ROOT_DIR) (env "TRIVY_SECRET_CONFIG")}}'
 
 # Same env files and precedence as a main Taskfile that includes Taskfile.container.yml.
 dotenv:

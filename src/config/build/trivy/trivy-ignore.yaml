@@ -1,0 +1,8 @@
+# Trivy ignore file of the CI tool image. Each exception needs a statement and an expiry date.
+# Docs: https://trivy.dev/latest/docs/configuration/filtering/#trivyignoreyaml
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gitleaks
+    statement: Go standard library CVE in the pinned gitleaks release binary; fixed only by a new gitleaks release.
+    expired_at: 2027-06-30

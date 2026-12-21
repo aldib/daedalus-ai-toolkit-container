@@ -1,0 +1,14 @@
+# Default Trivy configuration of the CI tool image. Command line flags override these values.
+# Docs: https://trivy.dev/latest/docs/references/configuration/config-file/
+scan:
+  scanners:
+    - vuln
+    - secret
+secret:
+  config: /etc/trivy/trivy-secret.yaml
+severity:
+  - CRITICAL
+vulnerability:
+  ignore-unfixed: true
+ignorefile: /etc/trivy/trivy-ignore.yaml
+exit-code: 1
