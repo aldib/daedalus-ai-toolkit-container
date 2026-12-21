@@ -120,6 +120,12 @@ tasks:
     desc: Validate, build and scan every image, dependencies first.
     deps: [image:ci:container, image:ci:docs, image:runtime:nodejs]
 
+  image:prune:
+    desc: Delete all unused images, volumes, networks, containers and build cache.
+    cmds:
+      - task: base:prune
+      - task: base:fs:cleanup-dirs
+
 vars:
   NAMESPACE: '{{default "localhost" .NAMESPACE}}'
 
