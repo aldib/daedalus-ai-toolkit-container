@@ -17,11 +17,11 @@ includes:
       # These images are built before the CI container image exists, so their tools run on the host.
       USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.base" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.base" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
       BUILD_VOLUMES:
         map:
-          trusted_certificates: '{{default (printf "%s/src/trusted_certificates" (dir .ROOT_TASKFILE)) .TRUSTED_CERTIFICATES_DIR}}'
+          trusted_certificates: '{{default (printf "%s/src/trusted_certificates" .ROOT_DIR) .TRUSTED_CERTIFICATES_DIR}}'
   ci:base:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
@@ -31,8 +31,8 @@ includes:
       # These images are built before the CI container image exists, so their tools run on the host.
       USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.base" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.base" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   ci:container:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
@@ -43,11 +43,11 @@ includes:
       # These images are built before the CI container image exists, so their tools run on the host.
       USE_CI_CONTAINER_IMAGE: '{{default "false" .USE_CI_CONTAINER_IMAGE}}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.container" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.container" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
       BUILD_DEPENDENCIES:
-        - '{{printf "%s/src/config/build/trivy/*.yaml" (dir .ROOT_TASKFILE)}}'
-        - '{{printf "%s/src/scripts/build/utils_sh_shell.sh" (dir .ROOT_TASKFILE)}}'
+        - '{{printf "%s/src/config/build/trivy/*.yaml" .ROOT_DIR}}'
+        - '{{printf "%s/src/scripts/build/utils_sh_shell.sh" .ROOT_DIR}}'
 
   ci:docs:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
@@ -56,8 +56,8 @@ includes:
     vars:
       IMAGE: '{{ (printf "%s/ci/docs" .NAMESPACE) }}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.docs" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.ci.docs" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   runtime:base:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
@@ -66,8 +66,8 @@ includes:
     vars:
       IMAGE: '{{ (printf "%s/runtime/base" .NAMESPACE) }}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.runtime.base" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.runtime.base" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   runtime:nodejs:
     taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
@@ -76,8 +76,8 @@ includes:
     vars:
       IMAGE: '{{ (printf "%s/runtime/nodejs" .NAMESPACE) }}'
       TAG: '{{default "latest" .TAG}}'
-      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.runtime.nodejs" (dir .ROOT_TASKFILE)) .DOCKERFILE}}'
-      CONTEXT: '{{default (printf "%s/src" (dir .ROOT_TASKFILE)) .CONTEXT}}'
+      DOCKERFILE: '{{default (printf "%s/src/Dockerfile.runtime.nodejs" .ROOT_DIR) .DOCKERFILE}}'
+      CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
 set: [errexit, nounset, pipefail]
 
