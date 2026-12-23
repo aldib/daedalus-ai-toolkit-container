@@ -75,7 +75,7 @@ It sets `NODE_ENV=production`.
 
 ## Tasks
 
-Run the tasks from the repository root with `task <task>`. By default the shared taskfile repository must be checked out as a sibling directory named `taskfile`; set `TASKFILE_SHARED_REPO_URL` to its `src` directory to use another location. Each image task validates the Dockerfile with `hadolint`, builds the image and scans it with `trivy`, in that order, after the tasks of the images it is built from.
+Run the tasks from the repository root with `task <task>`. The shared taskfile repository is included remotely by default; set `TASKFILE_SHARED_REPO_URL` to a local `src` directory or another remote repository source to override it. Each image task validates the Dockerfile with `hadolint`, builds the image and scans it with `trivy`, in that order, after the tasks of the images it is built from.
 
 | Task | Image | Runs first |
 |------|-------|------------|

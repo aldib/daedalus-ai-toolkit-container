@@ -8,7 +8,7 @@ version: '3'
 
 includes:
   base:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true
     vars: 
@@ -22,7 +22,7 @@ includes:
         map:
           trusted_certificates: '{{default (printf "%s/src/trusted_certificates" .ROOT_DIR) .TRUSTED_CERTIFICATES_DIR}}'
   ci:base:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true
     vars:
@@ -34,7 +34,7 @@ includes:
       CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   ci:container:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true
     vars:
@@ -49,7 +49,7 @@ includes:
         - '{{printf "%s/src/scripts/build/utils_sh_shell.sh" .ROOT_DIR}}'
 
   ci:docs:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true
     vars:
@@ -59,7 +59,7 @@ includes:
       CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   runtime:base:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true  
     vars:
@@ -69,7 +69,7 @@ includes:
       CONTEXT: '{{default (printf "%s/src" .ROOT_DIR) .CONTEXT}}'
 
   runtime:nodejs:
-    taskfile: '{{default "../taskfile/src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
+    taskfile: '{{default "https://github.com/aldib/daedalus-ai-toolkit-taskfile.git//src" .TASKFILE_SHARED_REPO_URL}}/Taskfile.container.yml'
     # Global defaults of the container tasks; a task call can still override them.
     internal: true  
     vars:
