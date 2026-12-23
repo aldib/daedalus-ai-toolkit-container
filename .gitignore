@@ -1,0 +1,6 @@
+.env
+**/*.local.env
+.task/
+out
+dist
+.cache

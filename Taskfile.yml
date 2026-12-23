@@ -2,8 +2,7 @@
 version: '3'
 
 # Main Taskfile for the CI tool image: the image that holds every tool the CI jobs need. It uses
-# the container tasks of taskfile/src/Taskfile.container.yml under the `ci:` namespace. Run it with
-# `task -t container/Taskfile.yml <task>`.
+# the container tasks of the shared taskfile repository. Run it with `task <task>`.
 
 
 

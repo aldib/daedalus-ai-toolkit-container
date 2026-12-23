@@ -4,8 +4,8 @@
 # Tool image (Container Rule 19): it is built on the CI base image (Dockerfile.ci.base), which provides
 # the base image (Alpine, CA certificates, tini, non-root user), bash, git and the /workspace folder.
 #
-# Build the base image first, then this one with `task -t container/Taskfile.yml ci:build`, and use it with
-#   docker run --rm -v "$PWD":/workspace <namespace>/ci <tool> <args>
+# Build this image and its dependencies with `task image:ci:container`, and use it with
+#   docker run --rm -v "$PWD":/workspace <namespace>/ci/container <tool> <args>
 
 # The base image, named after the namespace it was built under (see Dockerfile.base).
 ARG NAMESPACE=localhost
